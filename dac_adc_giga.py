@@ -401,7 +401,6 @@ class DAC_ADCServer(DeviceServer):
         self.sigOutputSet([str(port),voltage])
         returnValue(ans)
 
-
     @setting(104,port='i',returns='v[]')
     def read_voltage(self,c,port):
         """
@@ -415,6 +414,19 @@ class DAC_ADCServer(DeviceServer):
         ans = yield dev.read()
         self.sigInputRead([str(port),str(ans)])
         returnValue(float(ans))
+
+    @setting(141,port='i',fvoltage='v',returns='s')
+    def safe_ramp(self, c, port, fvoltage):
+        """
+        SAFE_RAMP ramps one channel from its present output voltage (read back with GET_DAC)
+        to fvoltage, using 2000 steps with a 2000 us delay (~4 s), so the starting voltage
+        never has to be supplied by hand.
+        """
+        steps = 2000
+        delay = 2000
+        ivoltage = yield self.read_dac_voltage(c, port)
+        ans = yield self.ramp1(c, port, ivoltage, fvoltage, steps, delay)
+        returnValue(ans)
 
     @setting(105,port='i',ivoltage='v',fvoltage='v',steps='i',delay='i',returns='s')
     def ramp1(self,c,port,ivoltage,fvoltage,steps,delay):
