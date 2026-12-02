@@ -47,6 +47,17 @@ if sys.version_info > (3,):
     long = int
 
 
+# Writes are split into chunks of this many bytes: one USB full-speed bulk
+# packet, so each WriteFile maps to a single packet on USB CDC devices.
+WRITE_CHUNK_SIZE = 64
+
+
+def chunked_write(ser, data):
+    """Write data to the port in WRITE_CHUNK_SIZE pieces."""
+    for i in range(0, len(data), WRITE_CHUNK_SIZE):
+        ser.write(data[i:i + WRITE_CHUNK_SIZE])
+
+
 class NoPortSelectedError(Error):
     """Please open a port first."""
     code = 1
@@ -251,7 +262,7 @@ class SerialServer(LabradServer):
         data = data.encode("latin-1")
         if isinstance(data, list):
             data = ''.join(chr(x & 255) for x in data)
-        ser.write(data)
+        chunked_write(ser, data)
         return long(len(data))
 
     @setting(41, 'Write Line', data=['s: Data to send'],
@@ -261,7 +272,7 @@ class SerialServer(LabradServer):
         ser = self.getPort(c)
         data = data + '\r\n'
         data = data.encode("latin-1")
-        ser.write(data)
+        chunked_write(ser, data)
         return long(len(data)+2)
 
     @inlineCallbacks
