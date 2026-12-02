@@ -55,7 +55,15 @@ WRITE_CHUNK_SIZE = 64
 def chunked_write(ser, data):
     """Write data to the port in WRITE_CHUNK_SIZE pieces."""
     for i in range(0, len(data), WRITE_CHUNK_SIZE):
-        ser.write(data[i:i + WRITE_CHUNK_SIZE])
+        try:
+            ser.write(data[i:i + WRITE_CHUNK_SIZE])
+        except SerialException as e:
+            # On Windows pyserial reports any failed or short write as
+            # 'Write timeout', so record where in the message it happened.
+            msg = 'serial write failed at byte %d of %d (%s); data starts %r' % (
+                i, len(data), e, data[:40])
+            print(msg)
+            raise Error(code=4, msg=msg)
 
 
 class NoPortSelectedError(Error):
